@@ -53,14 +53,25 @@ jobs:
       - name: Security gate (bloque sur les failles CRITICAL)
         run: docker run --rm -v "${{ github.workspace }}:/src" aquasec/trivy fs --db-repository public.ecr.aws/aquasecurity/trivy-db --scanners vuln --severity CRITICAL --exit-code 1 --ignorefile /src/.trivyignore /src
 
-  image:
-    name: Image Docker et SBOM (Trivy image)
-    timeout-minutes: 15
+  dockerfile:
+    name: Analyse du Dockerfile (Hadolint)
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Security gate (bloque sur les warnings)
+        run: docker run --rm -i hadolint/hadolint hadolint --failure-threshold warning - < Dockerfile
+  image:
+    name: Image Docker et SBOM (Trivy image)
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire notre image
+        run: docker build -t juice-shop-locale .
       - run: mkdir -p resultats
-      - run: docker run --rm -v "${{ github.workspace }}/resultats:/out" aquasec/trivy image --db-repository public.ecr.aws/aquasecurity/trivy-db --severity HIGH,CRITICAL --format table --output /out/trivy-image.txt bkimminich/juice-shop
-      - run: docker run --rm -v "${{ github.workspace }}/resultats:/out" aquasec/trivy image --db-repository public.ecr.aws/aquasecurity/trivy-db --format cyclonedx --output /out/sbom.cdx.json bkimminich/juice-shop
+      - run: docker run --rm -v "${{ github.workspace }}/resultats:/out" -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --db-repository public.ecr.aws/aquasecurity/trivy-db --severity HIGH,CRITICAL --format table --output /out/trivy-image.txt juice-shop-locale
+      - run: docker run --rm -v "${{ github.workspace }}/resultats:/out" -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy image --db-repository public.ecr.aws/aquasecurity/trivy-db --format cyclonedx --output /out/sbom.cdx.json juice-shop-locale
       - uses: actions/upload-artifact@v4
         with:
           name: trivy-image-et-sbom
@@ -75,7 +86,7 @@ jobs:
       - name: Construire notre image a partir de notre code
         run: docker build -t juice-shop-locale .
       - name: Lancer notre image
-        run: docker run -d --name juiceshop -p 3000:3000 juice-shop-locale
+        run: docker run -d --name juiceshop -p 3000:3000 --cap-drop ALL --security-opt no-new-privileges --memory 512m juice-shop-locale
       - name: Attendre que Juice Shop soit pret
         run: curl --retry 40 --retry-delay 5 --retry-all-errors -s -o /dev/null http://localhost:3000
       - name: Verifier nos corrections (CSP et /ftp)
