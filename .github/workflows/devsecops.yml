@@ -67,17 +67,22 @@ jobs:
           path: resultats/
 
   dast:
-    name: Scan dynamique (OWASP ZAP)
-    timeout-minutes: 20
+    name: Scan dynamique (OWASP ZAP) sur notre image
+    timeout-minutes: 45
     runs-on: ubuntu-latest
-    services:
-      juiceshop:
-        image: bkimminich/juice-shop
-        ports:
-          - 3000:3000
     steps:
+      - uses: actions/checkout@v4
+      - name: Construire notre image a partir de notre code
+        run: docker build -t juice-shop-locale .
+      - name: Lancer notre image
+        run: docker run -d --name juiceshop -p 3000:3000 juice-shop-locale
       - name: Attendre que Juice Shop soit pret
-        run: curl --retry 30 --retry-delay 5 --retry-all-errors -s -o /dev/null http://localhost:3000
+        run: curl --retry 40 --retry-delay 5 --retry-all-errors -s -o /dev/null http://localhost:3000
+      - name: Verifier nos corrections (CSP et /ftp)
+        run: |
+          curl -s -I http://localhost:3000 | grep -i "content-security-policy"
+          if curl -s http://localhost:3000/ftp | grep -qi "listing directory"; then echo "/ftp est encore ouvert"; exit 1; fi
+          echo "Corrections presentes"
       - name: Lancer ZAP
         run: |
           mkdir -p zap && chmod 777 zap
