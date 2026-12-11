@@ -87,3 +87,22 @@ jobs:
         with:
           name: rapport-zap
           path: zap/
+  publish:
+    name: Publier l'image (si tous les controles sont verts)
+    needs: [secrets, sast, sca, dockerfile, image, dast]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connexion a GitHub Container Registry (jeton temporaire)
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - name: Construire et publier l'image
+        run: |
+          IMAGE=ghcr.io/sarrazidi/devsecops-cloud-juice-shop
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
