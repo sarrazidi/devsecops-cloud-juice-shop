@@ -122,3 +122,35 @@ jobs:
           docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
           docker push $IMAGE:${{ github.sha }}
           docker push $IMAGE:latest
+  iac:
+    name: Analyse de l'infrastructure (Checkov)
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Security gate Checkov (infra et infra-oidc)
+        run: docker run --rm -v "${{ github.workspace }}:/src" bridgecrew/checkov -d /src/infra -d /src/infra-oidc --compact --quiet
+  plan:
+    name: Terraform plan via OIDC (sans cle)
+    needs: [iac]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtenir un role AWS temporaire (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: eu-north-1
+      - name: Qui suis-je ? (role temporaire, aucune cle)
+        run: aws sts get-caller-identity
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform plan (lecture seule)
+        working-directory: infra
+        run: |
+          terraform init -input=false
+          terraform plan -input=false -var="mon_ip=203.0.113.10"
