@@ -40,7 +40,7 @@ Avant : 11 echecs. Apres : 0 echec, 5 exceptions justifiees.
 | C6 | CKV_AWS_23 | Regles du pare-feu sans description | Faible | Corrige : descriptions ajoutees |
 | C7 | CKV2_AWS_12 | Pare-feu par defaut du VPC trop ouvert | Moyenne | Corrige : aws_default_security_group vide |
 | C8 | CKV_AWS_135 | Disque non optimise | Faible | Corrige : ebs_optimized = true |
-| C9 | CKV2_AWS_41 | Pas de role IAM sur le serveur | Faible | Accepte : ajoute en semaine 5 (Session Manager) |
+| C9 | CKV2_AWS_41 | Pas de role IAM sur le serveur | Faible | Corrige : role juice-ec2-ssm (Session Manager uniquement) |
 | C10 | CKV2_AWS_11 | Pas de VPC Flow Logs | Moyenne | Accepte : payant, evalue en semaine 6 |
 | C11 | CKV_AWS_126 | Monitoring detaille desactive | Faible | Accepte : payant, monitoring de base suffisant |
 | C12 | CKV_AWS_130 / 88 | IP publique sur le serveur | Moyenne | Accepte : necessaire au test, load balancer payant |
@@ -48,3 +48,4 @@ Avant : 11 echecs. Apres : 0 echec, 5 exceptions justifiees.
 
 Verification apres deploiement sur AWS : CSP presente, /ftp ferme, acces refuse depuis une autre IP.
 Infrastructure detruite apres le test (terraform destroy).
+Verification Session Manager : connexion sans port 22 ni cle (ssm-user), conteneur ghcr.io actif, IMDSv1 refuse (HTTP 401).
