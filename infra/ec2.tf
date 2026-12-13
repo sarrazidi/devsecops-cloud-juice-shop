@@ -4,13 +4,13 @@ data "aws_ssm_parameter" "al2023" {
 
 resource "aws_instance" "juice" {
   #checkov:skip=CKV_AWS_126:Monitoring detaille payant, monitoring de base suffisant pour un lab
-  #checkov:skip=CKV2_AWS_41:Role IAM ajoute en semaine 5 (Session Manager)
   #checkov:skip=CKV_AWS_88:IP publique necessaire pour tester l'application (load balancer payant)
   ami                    = data.aws_ssm_parameter.al2023.value
   instance_type          = "t3.micro"
   subnet_id              = aws_subnet.public.id
   vpc_security_group_ids = [aws_security_group.juice.id]
   ebs_optimized          = true
+  iam_instance_profile   = aws_iam_instance_profile.ec2_ssm.name
 
   # CORRECTION 3 : disque chiffre
   root_block_device {
