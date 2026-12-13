@@ -36,7 +36,7 @@ data "aws_iam_policy_document" "confiance" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:sarrazidi/devsecops-cloud-juice-shop:ref:refs/heads/master"]
+      values   = ["repo:sarrazidi@279851883/devsecops-cloud-juice-shop@1489179622:ref:refs/heads/master"]
     }
   }
 }
